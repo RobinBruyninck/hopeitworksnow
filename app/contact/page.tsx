@@ -1,6 +1,35 @@
+"use client"
+
 import Link from "next/link"
+import { useState } from "react"
 
 export default function ContactPage() {
+  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle")
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setStatus("submitting")
+
+    const formData = new FormData(e.currentTarget)
+
+    try {
+      const response = await fetch("/__forms.html", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(formData as unknown as Record<string, string>).toString(),
+      })
+
+      if (response.ok) {
+        setStatus("success")
+        e.currentTarget.reset()
+      } else {
+        setStatus("error")
+      }
+    } catch {
+      setStatus("error")
+    }
+  }
+
   return (
     <main
       className="relative min-h-[100dvh] overflow-x-hidden bg-[#0d0d0d] px-5 pb-24 pt-8 text-[#f2f2ee] md:px-10 md:pb-28 md:pt-10"
@@ -35,7 +64,7 @@ export default function ContactPage() {
               method="POST"
               data-netlify="true"
               netlify-honeypot="bot-field"
-              action="/contact"
+              onSubmit={handleSubmit}
               className="w-full max-w-[760px]"
             >
               <input type="hidden" name="form-name" value="contact" />
@@ -95,10 +124,22 @@ export default function ContactPage() {
 
               <button
                 type="submit"
-                className="mt-8 h-11 border border-[#f2f2ee] bg-[#f2f2ee] px-8 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0d0d0d] transition hover:bg-transparent hover:text-[#f2f2ee]"
+                disabled={status === "submitting"}
+                className="mt-8 h-11 border border-[#f2f2ee] bg-[#f2f2ee] px-8 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0d0d0d] transition hover:bg-transparent hover:text-[#f2f2ee] disabled:opacity-60"
               >
-                EMAIL ME
+                {status === "submitting" ? "SENDING..." : "EMAIL ME"}
               </button>
+
+              {status === "success" && (
+                <p className="mt-4 text-[12px] uppercase tracking-[0.05em] text-[#f2f2ee]">
+                  Thanks — your message was sent.
+                </p>
+              )}
+              {status === "error" && (
+                <p className="mt-4 text-[12px] uppercase tracking-[0.05em] text-red-400">
+                  Something went wrong. Please try again.
+                </p>
+              )}
             </form>
           </div>
         </div>
